@@ -30,9 +30,9 @@
             color: #e0e0e0;
         }
 
-
+        /* ========================================================================== */
         /* CABEÇALHO DA PÁGINA                                                        */
-
+        /* ========================================================================== */
         header {
             display: flex;
             justify-content: space-between;
@@ -482,13 +482,10 @@
     <!-- INTEGRAÇÃO OFICIAL COM FIREBASE AUTHENTICATION (POP-UP GOOGLE)             -->
     <!-- ========================================================================== -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { firebaseConfig } from "./firebase-config.js";
+        import { signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { auth } from "./firebase-config.js"; // usa a conexão já criada no firebase-config.js
 
-        // Inicializa o Firebase com as credenciais oficiais do projeto
-        const app = initializeApp(firebaseConfig);
-        const auth = getAuth(app);
+        // O Firebase já foi ligado no firebase-config.js; aqui só criamos o provedor do Google
         const provider = new GoogleAuthProvider();
 
         // Função assíncrona responsável por acionar o pop-up nativo do Google
