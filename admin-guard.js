@@ -3,8 +3,8 @@
 // Coloque aqui os e-mails de quem pode acessar o painel (sua mãe, padrasto, você).
 // =====================================================================
 const DIBINCA_ADMINS = [
-    'email.da.sua.mae@gmail.com',
-    'email.do.padrasto@gmail.com'
+    'diogobrockveld@gmail.com',
+    'lumiklugks@gmail.com'
 ];
 
 (function () {
