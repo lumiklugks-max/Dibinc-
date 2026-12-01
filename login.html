@@ -296,7 +296,7 @@
 
     <!-- ========================================================================== -->
     <!-- CONTEÚDO PRINCIPAL (CAIXAS DE AUTENTICAÇÃO)                               -->
-    <!-- ========================================================================== -->
+    /* ========================================================================== -->
     <div class="auth-wrapper">
         <div class="auth-container">
             
@@ -482,10 +482,10 @@
     <!-- INTEGRAÇÃO OFICIAL COM FIREBASE AUTHENTICATION (POP-UP GOOGLE)             -->
     <!-- ========================================================================== -->
     <script type="module">
-        import { signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+                import { signInWithPopup, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { auth } from "./firebase-config.js"; // usa a conexão já criada no firebase-config.js
 
-        // O Firebase já foi ligado no firebase-config.js; aqui só criamos o provedor do Google
+        // Inicializa o Firebase com as credenciais oficiais do projeto
         const provider = new GoogleAuthProvider();
 
         // Função assíncrona responsável por acionar o pop-up nativo do Google
