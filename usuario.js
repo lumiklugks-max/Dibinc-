@@ -1,0 +1,35 @@
+import { auth } from "./firebase-config.js";
+import { signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+const FOTO_VISITANTE = 'https://lh3.googleusercontent.com/a/default-user=s40-c';
+
+
+function avatarComInicial(nome) {
+    const letra = (nome || '?').trim().charAt(0).toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80">
+        <rect width="80" height="80" rx="40" fill="#bc6c25"/>
+        <text x="50%" y="54%" font-family="Segoe UI, Arial" font-size="38" font-weight="700"
+              fill="#fff" text-anchor="middle" dominant-baseline="middle">${letra}</text></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function atualizarFotoPerfil() {
+    const usuario = JSON.parse(localStorage.getItem('dibinca_logged_user') || 'null');
+
+    let foto = FOTO_VISITANTE;
+    if (usuario) foto = usuario.foto || avatarComInicial(usuario.nome);
+
+    document.querySelectorAll('.user-avatar-btn, .sidebar-header img').forEach(img => {
+        img.src = foto;
+        img.referrerPolicy = 'no-referrer'; // necessário para fotos do Google carregarem
+        img.onerror = () => { img.onerror = null; img.src = usuario ? avatarComInicial(usuario.nome) : FOTO_VISITANTE; };
+    });
+}
+
+window.fazerLogoutGeral = async function () {
+    try { await signOut(auth); } catch (e) { console.error(e); }
+    localStorage.removeItem('dibinca_logged_user');
+    window.location.href = 'index.html';
+};
+
+atualizarFotoPerfil();
