@@ -428,9 +428,6 @@
 
     <!-- Container Principal (Catálogo) -->
     <div class="container">
-        <div class="top-banner">
-            ✨ Frete grátis nas compras acima de R$ 150,00 | Conforto e diversão para os pequenos!
-        </div>
 
         <h2 class="section-title">NOSSOS PRODUTOS</h2>
         
@@ -461,13 +458,6 @@
                 }
                 if (sidebarNome) sidebarNome.innerText = `Olá, Visitante!`;
             }
-        }
-
-        function fazerLogoutGeral() {
-            localStorage.removeItem('dibinca_logged_user');
-            localStorage.removeItem('dibinca_logged_user');
-            atualizarEstadoUsuarioTopo();
-            window.location.reload();
         }
 
         // ======= FUNÇÕES DA SIDEBAR E TEMA ========
@@ -759,5 +749,6 @@
         atualizarContadorCarrinho();
         renderizarVitrine();
     </script>
+    <script type="module" src="usuario.js"></script>
 </body>
 </html>
