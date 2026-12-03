@@ -1,10 +1,3 @@
-// =====================================================================
-// Dibincá - Foto de perfil e saída da conta (usado nas páginas da loja)
-// ---------------------------------------------------------------------
-// - Coloca a foto do Google no ícone do topo e na aba lateral.
-// - Quem entrou por e-mail/senha (sem foto) ganha um círculo com a inicial.
-// - "Sair da Conta" desloga do site E do Firebase.
-// =====================================================================
 import { auth } from "./firebase-config.js";
 import { signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
