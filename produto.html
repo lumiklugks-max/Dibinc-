@@ -234,17 +234,22 @@
         <a href="index.html">Home</a> &gt; <a href="index.html">Catálogo</a> &gt; <span id="bc-title">Produto</span>
     </div>
 
-    <div class="container" id="main-content"></div>
+    <div class="container" id="main-content">
+        <div style="text-align: center; padding: 60px 20px; color: #777;">Carregando produto...</div>
+    </div>
 
-    <script>
-        function toggleSidebar() {
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        window.toggleSidebar = function() {
             const sidebar = document.getElementById('user-sidebar');
             const overlay = document.getElementById('sidebar-overlay');
             sidebar.classList.toggle('open');
             overlay.classList.toggle('open');
-        }
+        };
 
-        function toggleTheme() {
+        window.toggleTheme = function() {
             const isDark = document.getElementById('theme-switch').checked;
             if(isDark) {
                 document.body.classList.add('dark-mode');
@@ -253,7 +258,7 @@
                 document.body.classList.remove('dark-mode');
                 localStorage.setItem('dibinca_theme', 'light');
             }
-        }
+        };
 
         window.onload = () => {
             if(localStorage.getItem('dibinca_theme') === 'dark') {
@@ -268,12 +273,26 @@
         let quantidadeSelecionada = 1; let precoNormalUnitario = 0; let precoUnitarioBase = 0;
         let cupomDescontoAtivo = 0; let comboManualAtivo = false; let itensComboCustomizados = [];
 
-        function buscarProdutoPorId(id) {
-            let db = JSON.parse(localStorage.getItem('dibinca_produtos')) || {};
-            return db[id] || null;
+        async function buscarProdutoPorId(id) {
+            if (!id) return null;
+            try {
+                const snap = await getDoc(doc(db, 'produtos', id));
+                if (snap.exists()) {
+                    const dados = { id: snap.id, ...snap.data() };
+                    let dbLocal = JSON.parse(localStorage.getItem('dibinca_produtos')) || {};
+                    dbLocal[snap.id] = dados;
+                    localStorage.setItem('dibinca_produtos', JSON.stringify(dbLocal));
+                    return dados;
+                }
+            } catch (erro) {
+                console.error('Erro ao buscar produto no Firestore:', erro);
+            }
+
+            let dbLocal = JSON.parse(localStorage.getItem('dibinca_produtos')) || {};
+            return dbLocal[id] || null;
         }
 
-        function selecionarCor(indexCor) {
+        window.selecionarCor = function(indexCor) {
             corSelecionada = produtoAtual.variantes[indexCor];
             document.querySelectorAll('.color-btn').forEach((btn, idx) => {
                 btn.classList.toggle('active', idx === indexCor);
@@ -282,7 +301,7 @@
             imgEl.style.opacity = '0.5';
             setTimeout(() => { imgEl.src = corSelecionada.imagem || FOTO_PADRAO; imgEl.style.opacity = '1'; }, 150);
             renderizarTamanhos();
-        }
+        };
 
         function renderizarTamanhos() {
             const container = document.getElementById('size-options-box');
@@ -305,18 +324,18 @@
             });
         }
 
-        function selecionarTamanho(btn, tam) {
+        window.selecionarTamanho = function(btn, tam) {
             document.querySelectorAll('#size-options-box .size-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active'); tamanhoSelecionado = tam;
-        }
+        };
 
-        function alterarQtd(delta) {
+        window.alterarQtd = function(delta) {
             if (comboManualAtivo) return; 
             let novaQtd = quantidadeSelecionada + delta;
             if (novaQtd >= 1) { quantidadeSelecionada = novaQtd; recalcularPrecoTela(); }
-        }
+        };
 
-        function alternarCombo() {
+        window.alternarCombo = function() {
             comboManualAtivo = !comboManualAtivo;
             const custBox = document.getElementById('combo-customizer-box');
             const cardPromo = document.getElementById('promo-card-box');
@@ -331,7 +350,7 @@
                 quantidadeSelecionada = 1;
             }
             recalcularPrecoTela();
-        }
+        };
 
         function gerarCamposCustomizacaoCombo() {
             const container = document.getElementById('combo-items-list');
@@ -371,7 +390,6 @@
                 let corIndex = itemAtual.corIndex;
                 let cor = produtoAtual.variantes[corIndex];
                 
-                // Contabiliza apenas os outros slots que já foram definidos
                 let escolhasOutros = {};
                 for (let j = 0; j < produtoAtual.promoQtd; j++) {
                     if (i === j) continue;
@@ -399,7 +417,6 @@
 
                 selectTamanho.innerHTML = html;
 
-                // Verifica se a opção atual ainda é válida e disponível
                 let op = selectTamanho.querySelector(`option[value="${itemAtual.tamanho}"]`);
                 if (op && !op.disabled && itemAtual.tamanho !== '') {
                     selectTamanho.value = itemAtual.tamanho;
@@ -413,7 +430,7 @@
             }
         }
 
-        function atualizarItemCombo(index, campo, valor) {
+        window.atualizarItemCombo = function(index, campo, valor) {
             if (campo === 'corIndex') {
                 itensComboCustomizados[index].corIndex = parseInt(valor);
                 itensComboCustomizados[index].tamanho = '';
@@ -421,9 +438,9 @@
                 itensComboCustomizados[index].tamanho = valor;
             }
             renderizarDropdownsCombo();
-        }
+        };
 
-        function aplicarCupomProduto() {
+        window.aplicarCupomProduto = function() {
             let codigo = document.getElementById('input-cupom').value.trim().toUpperCase();
             let cupons = JSON.parse(localStorage.getItem('dibinca_cupons')) || [];
             let cupomEncontrado = cupons.find(c => c.codigo === codigo);
@@ -442,7 +459,7 @@
                 cupomDescontoAtivo = 0; msg.style.color = '#d9534f';
                 msg.innerText = 'Cupom inválido, expirado ou não cadastrado.'; recalcularPrecoTela();
             }
-        }
+        };
 
         function recalcularPrecoTela() {
             if (!produtoAtual) return;
@@ -482,20 +499,18 @@
             }
         }
 
-        function adicionarAoCarrinho() {
+        window.adicionarAoCarrinho = async function() {
             let carrinho = JSON.parse(localStorage.getItem('dibinca_cart')) || [];
             let multiplicadorCupom = 1 - (cupomDescontoAtivo / 100);
             let estoqueAtualizado = false;
 
             if (comboManualAtivo) {
-                // 1. Verifica se todos os seletores possuem tamanho definido
                 let campoSemTamanho = itensComboCustomizados.some(item => !item.tamanho);
                 if (campoSemTamanho) {
                     alert('Atenção: Uma ou mais peças do combo não possuem tamanho disponível.');
                     return;
                 }
 
-                // 2. Validação Cumulativa de Estoque antes da adição
                 let demandaAcumulada = {};
                 for (let item of itensComboCustomizados) {
                     let chave = `${item.corIndex}_${item.tamanho}`;
@@ -514,7 +529,6 @@
                     }
                 }
 
-                // 3. Processa a inclusão no carrinho e atualiza o estoque
                 let precoUnitCombo = (parseFloat(produtoAtual.promoPrecoTotal) / produtoAtual.promoQtd) * multiplicadorCupom;
                 itensComboCustomizados.forEach((item, idx) => {
                     let varCor = produtoAtual.variantes[item.corIndex];
@@ -570,19 +584,34 @@
             atualizarContadorCarrinho();
 
             if (estoqueAtualizado) {
-                let db = JSON.parse(localStorage.getItem('dibinca_produtos')) || {};
-                db[produtoAtual.id] = produtoAtual; 
-                localStorage.setItem('dibinca_produtos', JSON.stringify(db));
+                let estoqueTotal = { P: 0, M: 0, G: 0, GG: 0 };
+                produtoAtual.variantes.forEach(v => {
+                    estoqueTotal.P += (parseInt(v.estoque.P) || 0);
+                    estoqueTotal.M += (parseInt(v.estoque.M) || 0);
+                    estoqueTotal.G += (parseInt(v.estoque.G) || 0);
+                    estoqueTotal.GG += (parseInt(v.estoque.GG) || 0);
+                });
+                produtoAtual.estoque = estoqueTotal;
+
+                let dbLocal = JSON.parse(localStorage.getItem('dibinca_produtos')) || {};
+                dbLocal[produtoAtual.id] = produtoAtual; 
+                localStorage.setItem('dibinca_produtos', JSON.stringify(dbLocal));
+
+                try {
+                    await setDoc(doc(db, 'produtos', produtoAtual.id), produtoAtual);
+                } catch (erro) {
+                    console.error('Erro ao atualizar estoque no Firestore:', erro);
+                }
                 
                 renderizarTamanhos();
                 if (comboManualAtivo) renderizarDropdownsCombo();
             }
-        }
+        };
 
-        function carregarPaginaProduto() {
+        async function carregarPaginaProduto() {
             const params = new URLSearchParams(window.location.search);
             const idParam = params.get('prod') || params.get('id') || params.get('ref');
-            produtoAtual = buscarProdutoPorId(idParam);
+            produtoAtual = await buscarProdutoPorId(idParam);
             const container = document.getElementById('main-content');
 
             if (!produtoAtual || !produtoAtual.variantes || produtoAtual.variantes.length === 0) {
