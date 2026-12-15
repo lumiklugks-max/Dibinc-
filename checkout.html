@@ -319,15 +319,18 @@
                     <span id="resumo-total">R$ 0,00</span>
                 </div>
 
-                <button type="button" class="btn-finish" onclick="finalizarPedido()">Confirmar e Pagar</button>
+                <button type="button" class="btn-finish" id="btn-finalizar-pedido" onclick="finalizarPedido()">Confirmar e Pagar</button>
             </div>
         </div>
     </div>
 
-   <script>
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
         let metodoSelecionado = 'pix';
 
-        function alternarTema() {
+        window.alternarTema = function() {
             const body = document.body;
             const btn = document.getElementById('btn-toggle-theme');
             const ehEscuro = body.getAttribute('data-theme') === 'dark';
@@ -341,7 +344,7 @@
                 btn.innerHTML = '☀️ Modo Claro';
                 localStorage.setItem('dibinca_theme', 'dark');
             }
-        }
+        };
 
         function carregarTemaSalvo() {
             const temaSalvo = localStorage.getItem('dibinca_theme');
@@ -352,14 +355,14 @@
             }
         }
 
-        function selecionarMetodo(metodo, botao) {
+        window.selecionarMetodo = function(metodo, botao) {
             metodoSelecionado = metodo;
             document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('active'));
             document.querySelectorAll('.payment-details').forEach(det => det.classList.remove('active'));
 
             botao.classList.add('active');
             document.getElementById(`pay-${metodo}`).classList.add('active');
-        }
+        };
 
         function obterCarrinhoCheckout() {
             return JSON.parse(localStorage.getItem('dibinca_cart')) || [];
@@ -399,8 +402,8 @@
             document.getElementById('resumo-total').innerText = 'R$ ' + total.toFixed(2).replace('.', ',');
         }
 
-        // Salva o pedido no localStorage para o painel admin ler
-        function finalizarPedido() {
+        // Salva o pedido no Firestore (e no localStorage como espelho)
+        window.finalizarPedido = async function() {
             let nome = document.getElementById('cli-nome').value.trim();
             let cpf = document.getElementById('cli-cpf').value.trim();
             let fone = document.getElementById('cli-fone').value.trim();
@@ -423,39 +426,51 @@
                 return;
             }
 
-            let totalGeral = carrinho.reduce((acc, item) => acc + parseFloat(item.preco || 0), 0);
+            const btnFinish = document.getElementById('btn-finalizar-pedido');
+            btnFinish.disabled = true;
+            btnFinish.innerText = 'Registrando pedido...';
 
-            // Cria o objeto do pedido com ID único baseado no timestamp
-            const novoPedido = {
-                id: 'PED-' + Date.now().toString().slice(-6),
-                data: new Date().toLocaleString('pt-BR'),
-                cliente: nome,
-                cpf: cpf,
-                telefone: fone,
-                email: email,
-                endereco: `${rua}, nº ${num} - ${cidade} ${comp ? '(' + comp + ')' : ''}`,
-                cep: cep,
-                formaPagamento: metodoSelecionado.toUpperCase(),
-                itens: carrinho,
-                total: totalGeral,
-                status: 'Pendente',
-                usuarioEmail: (JSON.parse(localStorage.getItem('dibinca_logged_user')) || {}).email || email
-            };
+            try {
+                let totalGeral = carrinho.reduce((acc, item) => acc + parseFloat(item.preco || 0), 0);
+                const pedidoId = 'PED-' + Date.now().toString().slice(-6);
 
-            // Recupera pedidos anteriores do localStorage ou cria array vazio
-            let pedidosSalvos = JSON.parse(localStorage.getItem('dibinca_pedidos')) || [];
-            pedidosSalvos.unshift(novoPedido); // Adiciona o mais novo no topo
+                const novoPedido = {
+                    id: pedidoId,
+                    data: new Date().toLocaleString('pt-BR'),
+                    criadoEm: Date.now(),
+                    cliente: nome,
+                    cpf: cpf,
+                    telefone: fone,
+                    email: email,
+                    endereco: `${rua}, nº ${num} - ${cidade} ${comp ? '(' + comp + ')' : ''}`,
+                    cep: cep,
+                    formaPagamento: metodoSelecionado.toUpperCase(),
+                    itens: carrinho,
+                    total: totalGeral,
+                    status: 'Pendente',
+                    usuarioEmail: (JSON.parse(localStorage.getItem('dibinca_logged_user')) || {}).email || email
+                };
 
-            localStorage.setItem('dibinca_pedidos', JSON.stringify(pedidosSalvos));
+                await setDoc(doc(db, 'pedidos', pedidoId), novoPedido);
 
-            alert('🎉 Pedido realizado com sucesso!');
-            
-            // Limpa o carrinho
-            localStorage.removeItem('dibinca_cart');
-            
-            window.location.href = 'index.html';
-        }
+                let pedidosSalvos = JSON.parse(localStorage.getItem('dibinca_pedidos')) || [];
+                pedidosSalvos.unshift(novoPedido);
+                localStorage.setItem('dibinca_pedidos', JSON.stringify(pedidosSalvos));
+
+                alert('🎉 Pedido realizado com sucesso!');
+                localStorage.removeItem('dibinca_cart');
+                window.location.href = 'index.html';
+            } catch (erro) {
+                console.error('Erro ao registrar pedido no Firestore:', erro);
+                alert('Erro ao finalizar pedido: ' + erro.message);
+                btnFinish.disabled = false;
+                btnFinish.innerText = 'Confirmar e Pagar';
+            }
+        };
 
         carregarTemaSalvo();
         carregarResumoCarrinho();
     </script>
+    <script type="module" src="usuario.js"></script>
+</body>
+</html>
