@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Painel Admin - Finanças | Dibincá</title>
-    <script src="admin-guard.js"></script>
+    <style id="admin-trava">body{visibility:hidden !important;}</style>
+    <script type="module" src="admin-guard.js"></script>
+    <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,6 +14,7 @@
     <header>
         <a href="index.html" class="logo">Dibincá <span>Admin</span></a>
         <ul class="nav-links">
+            <li><a href="admin_produtos.html">Produtos</a></li>
             <li><a href="admin_pedidos.html">Pedidos</a></li>
             <li><a href="admin_financas.html" style="font-weight: bold; color: #bc6c25;">Finanças</a></li>
             <li><a href="index.html">Ver Loja</a></li>
@@ -41,17 +44,21 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { db } from "./firebase-config.js";
+        import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
         // Status que contam como dinheiro que entrou de verdade
         const STATUS_APROVADOS = ['Pago', 'Processando', 'Enviado', 'Entregue'];
         const brl = v => 'R$ ' + (parseFloat(v) || 0).toFixed(2).replace('.', ',');
 
-        function carregarFinancas() {
+        function renderizarFinancas(pedidos) {
             const container = document.getElementById('lista-transacoes');
-            const pedidos = JSON.parse(localStorage.getItem('dibinca_pedidos')) || [];
 
             if (pedidos.length === 0) {
                 container.innerHTML = `<p style="color: #666; text-align: center; padding: 20px;">Nenhuma transação registrada até o momento.</p>`;
+                document.getElementById('faturamento-total').innerText = brl(0);
+                document.getElementById('qtd-pedidos').innerText = '0';
                 return;
             }
 
@@ -83,7 +90,20 @@
             document.getElementById('qtd-pedidos').innerText = aprovados;
         }
 
-        carregarFinancas();
+        // Escuta em tempo real a coleção 'pedidos' no Firestore
+        onSnapshot(collection(db, 'pedidos'), (snapshot) => {
+            const pedidos = [];
+            snapshot.forEach((docSnap) => {
+                pedidos.push(docSnap.data());
+            });
+            pedidos.sort((a, b) => (b.criadoEm || 0) - (a.criadoEm || 0));
+            localStorage.setItem('dibinca_pedidos', JSON.stringify(pedidos));
+            renderizarFinancas(pedidos);
+        }, (erro) => {
+            console.error('Erro ao ler finanças no Firestore:', erro);
+            const fallback = JSON.parse(localStorage.getItem('dibinca_pedidos')) || [];
+            renderizarFinancas(fallback);
+        });
     </script>
 
 </body>
